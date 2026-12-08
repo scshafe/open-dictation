@@ -29,4 +29,25 @@ for file in "${pythons[@]}"; do
 done
 
 python3 -B tools/mock_transcription_server.py --help >/dev/null
+
+# Argument handling of the Mac install scripts. These calls stop before
+# anything is fetched, built or started, so they are safe on any machine.
+expect_exit() { # code command...
+  local want=$1 got=0
+  shift
+  "$@" >/dev/null 2>&1 || got=$?
+  if [ "$got" != "$want" ]; then
+    echo "verify: expected exit $want, got $got: $*" >&2
+    exit 1
+  fi
+}
+expect_exit 0 scripts/mac-install.sh --help
+expect_exit 2 scripts/mac-install.sh --bogus
+expect_exit 2 scripts/mac-install.sh --ref main --no-pull
+expect_exit 0 scripts/mac-install-helper.sh --help
+expect_exit 2 scripts/mac-install-helper.sh
+expect_exit 2 scripts/mac-install-helper.sh bogus
+expect_exit 2 scripts/mac-install-helper.sh run --bogus
+expect_exit 2 scripts/mac-install-helper.sh run --ref 'a..b'
+expect_exit 2 scripts/mac-install-helper.sh run --ref '-x; id'
 echo "verify: ok (${#shells[@]} shell scripts, ${#pythons[@]} Python files)"
