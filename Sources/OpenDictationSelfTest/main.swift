@@ -294,6 +294,58 @@ func runPolicyTests() {
     check(!InsertionConfirmation.isConfirmed(insertedText: "", originalSelectionLocation: 5, echoedSelectedText: "", selectionAfter: (location: 5, length: 0), textAtInsertedRange: ""), "empty text never confirms")
 }
 
+// MARK: - Overlay presentation
+
+func overlaySession(
+    _ phase: SessionPhase, external: Bool = true, outcome: InsertionOutcome? = nil,
+    attempted: Bool = false, invalidated: Bool = false, error: String? = nil, retryable: Bool = false
+) -> DictationSession {
+    var session = DictationSession(phase: phase, origin: external ? .external(nil) : .inApp)
+    session.insertionOutcome = outcome
+    session.insertionAttempted = attempted
+    session.autoInsertInvalidated = invalidated
+    session.errorMessage = error
+    session.retryable = retryable
+    return session
+}
+
+func runOverlayTests() {
+    func state(_ session: DictationSession?, mode: InsertionMode = .automaticWhenSafe) -> OverlayState {
+        OverlayPresentation.state(for: session, insertionMode: mode)
+    }
+    check(state(nil) == .hidden, "overlay hidden without a session")
+    check(state(overlaySession(.recording, external: false)) == .hidden, "overlay hidden for in-app recording")
+    check(state(overlaySession(.failed, external: false)) == .hidden, "overlay hidden for in-app failure")
+    check(state(overlaySession(.preparing)) == .preparing, "overlay preparing")
+    check(state(overlaySession(.recording)) == .recording, "overlay recording")
+    check(state(overlaySession(.transcribing)) == .transcribing, "overlay transcribing")
+    check(state(overlaySession(.inserting, attempted: true)) == .inserting, "overlay inserting")
+    check(state(overlaySession(.canceled)) == .canceled, "overlay canceled")
+    check(state(overlaySession(.resultReady)) == .transcribing, "result before automatic insertion is not kept")
+    check(state(overlaySession(.resultReady), mode: .reviewOnly) == .kept(.review), "review mode keeps")
+    check(state(overlaySession(.resultReady, invalidated: true)) == .kept(.review), "invalidated auto-insert keeps")
+    check(state(overlaySession(.completed, outcome: .inserted(method: "m"))) == .inserted, "overlay inserted")
+    check(state(overlaySession(.completed)) == .hidden, "completed without insertion is hidden")
+    check(state(overlaySession(.resultReady, outcome: .skippedStale(reason: "x"), attempted: true)) == .kept(.destinationChanged), "stale keeps")
+    check(state(overlaySession(.resultReady, outcome: .unsupported(reason: "x"), attempted: true)) == .kept(.unsupported), "unsupported keeps")
+    check(state(overlaySession(.resultReady, outcome: .failed(reason: "x"), attempted: true)) == .kept(.insertionFailed), "failed insertion keeps")
+    check(state(overlaySession(.resultReady, outcome: .uncertain(reason: "x"), attempted: true)) == .kept(.uncertain), "uncertain keeps")
+    check(state(overlaySession(.resultReady, outcome: .permissionMissing, attempted: true)) == .kept(.permissionMissing), "permission missing keeps")
+    check(state(overlaySession(.failed, error: "Timed out.", retryable: true)) == .failed(message: "Timed out.", retryable: true), "overlay failure carries message")
+
+    let all: [OverlayState] = [
+        .preparing, .recording, .transcribing, .inserting, .inserted, .canceled,
+        .failed(message: "x", retryable: true), .notice("x"), .kept(.review), .kept(.destinationChanged),
+        .kept(.unsupported), .kept(.insertionFailed), .kept(.uncertain), .kept(.permissionMissing)
+    ]
+    check(all.allSatisfy { !OverlayPresentation.title($0).isEmpty }, "every visible overlay state has a title")
+    check(all.filter { OverlayPresentation.capturesEscape($0) } == [.recording], "escape captured only while recording")
+    check(!OverlayPresentation.capturesEscape(.hidden), "escape not captured when hidden")
+    check([OverlayState.preparing, .recording, .transcribing, .inserting].allSatisfy { OverlayPresentation.lingerSeconds($0) == nil }, "live states stay")
+    check([OverlayState.inserted, .canceled, .kept(.review), .failed(message: "x", retryable: false), .notice("x")].allSatisfy { OverlayPresentation.lingerSeconds($0) != nil }, "settled states fade out")
+    check(!OverlayPresentation.hasControls(.recording) && OverlayPresentation.hasControls(.kept(.review)), "controls only where there is a button")
+}
+
 // MARK: - HTTP adapter
 
 func runHTTPTests() async {
@@ -917,6 +969,7 @@ struct SelfTest {
         runCaptureFileTests()
         #endif
         runPolicyTests()
+        runOverlayTests()
         await runHTTPTests()
         await runCoordinatorTests()
         print("selftest: \(checkCount) checks, \(failureCount) failures")
