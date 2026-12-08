@@ -828,7 +828,7 @@ func runLiveMockTest(base rawBase: String) async {
 // Usage: swift run OpenDictationSelfTest --live-endpoint <URL|app> --clip <wav> [--language en]
 //   URL    full transcription URL (generous 300 s / 900 s timeouts), or `app`
 //          to load endpoint, model, language and timeouts from the app's saved
-//          Settings (preferences domain com.example.opendictation).
+//          Settings (preferences domain com.scshafe.opendictation).
 //   --clip a short NON-SENSITIVE speech WAV, e.g. generated with `say`.
 // The bearer token is read from the app's Keychain entry — never from
 // arguments, the environment, or stdin — and is never printed. Only the
@@ -849,7 +849,7 @@ func runLiveEndpointTest(arguments: [String]) async {
     }
     var settings: AppSettings
     if target == "app" {
-        guard let defaults = UserDefaults(suiteName: "com.example.opendictation") else {
+        guard let defaults = UserDefaults(suiteName: "com.scshafe.opendictation") else {
             check(false, "live-endpoint: cannot open the app's preferences domain")
             return
         }

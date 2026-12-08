@@ -11,7 +11,7 @@ public final class KeychainTokenStore {
     private let service: String
     private let account: String
 
-    public init(service: String = "com.example.opendictation", account: String = "transcription-bearer-token") {
+    public init(service: String = "com.scshafe.opendictation", account: String = "transcription-bearer-token") {
         self.service = service
         self.account = account
     }

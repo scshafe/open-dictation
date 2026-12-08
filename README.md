@@ -143,7 +143,7 @@ and audio can't be silently forwarded elsewhere.
   [docs/MAC-INSTALL.md](docs/MAC-INSTALL.md).
 - Insertion decisions are logged as reasons only (never transcript text,
   audio, or tokens):
-  `log show --last 10m --predicate 'subsystem == "com.example.opendictation"'`.
+  `log show --last 10m --predicate 'subsystem == "com.scshafe.opendictation"'`.
 - The build is **not sandboxed** (no entitlements file): sandboxing would
   block cross-app Accessibility, synthetic paste keystrokes, and the global
   hotkey. Direct distribution only; no App Store submission attempted.
