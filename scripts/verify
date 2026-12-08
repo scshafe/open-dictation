@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The repository's one verify command (dev.toml [verify]). Swift-free, so it
+# runs on Linux (the PC has no Swift): shell syntax of the scripts, Python
+# syntax of the tools, and the mock transcription server's self-check.
+# Building and testing the app itself needs macOS: CI's macos job
+# (.github/workflows/verify.yml) runs swift build, the self-test, swift test
+# and the ad-hoc packaging.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mapfile -t shells < <(git ls-files --cached --others --exclude-standard -- 'scripts/*.sh' 'scripts/verify')
+for script in "${shells[@]}"; do
+  sh_kind=$(head -1 "$script")
+  case "$sh_kind" in
+    *bash*) bash -n "$script" ;;
+    *) sh -n "$script" ;;
+  esac
+done
+
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck "${shells[@]}"
+else
+  echo "verify: shellcheck not installed, skipping it" >&2
+fi
+
+mapfile -t pythons < <(git ls-files --cached --others --exclude-standard -- '*.py')
+for file in "${pythons[@]}"; do
+  python3 -B -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$file"
+done
+
+python3 -B tools/mock_transcription_server.py --help >/dev/null
+echo "verify: ok (${#shells[@]} shell scripts, ${#pythons[@]} Python files)"
