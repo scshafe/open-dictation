@@ -47,12 +47,12 @@ jobs:
           pgrep -x OpenDictation
       - name: Second run (replaces the running app)
         run: |
+          set -o pipefail
           before=$(pgrep -x OpenDictation)
-          scripts/mac-install-helper.sh run --ref "$(git rev-parse HEAD)" | tee run.out
-          grep -q 'the running app was stopped' run.out
+          scripts/mac-install-helper.sh run --ref "$(git rev-parse HEAD)" | tee "$RUNNER_TEMP/run.out"
+          grep -q 'the running app was stopped' "$RUNNER_TEMP/run.out"
           after=$(pgrep -x OpenDictation)
           [ "$before" != "$after" ]
-          rm run.out
           scripts/mac-install-helper.sh status
           scripts/mac-install-helper.sh status | grep -q 'installed, running'
           [ -z "$(git status --porcelain)" ]
