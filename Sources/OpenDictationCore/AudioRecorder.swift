@@ -44,7 +44,7 @@ public enum MicrophonePermission {
 private final class CaptureWriter {
     private let file: AVAudioFile
     private let fileFormat: AVAudioFormat // interleaved Float32; buffers converted to match
-    private let queue = DispatchQueue(label: "com.example.opendictation.capturewriter")
+    private let queue = DispatchQueue(label: "com.scshafe.opendictation.capturewriter")
     private let lock = NSLock()
     private var pending: [AVAudioPCMBuffer] = []
     private let maxPending = 256

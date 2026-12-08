@@ -53,7 +53,7 @@ final class AppContext: ObservableObject {
         // Reasons only (never transcript text/audio/tokens); see
         // SessionCoordinator.diagnostics. Marked public on purpose so
         // `log show` prints them instead of <private>.
-        let log = Logger(subsystem: "com.example.opendictation", category: "session")
+        let log = Logger(subsystem: "com.scshafe.opendictation", category: "session")
         coordinator.diagnostics = { line in log.notice("\(line, privacy: .public)") }
         self.hasToken = loadToken() != nil
 
