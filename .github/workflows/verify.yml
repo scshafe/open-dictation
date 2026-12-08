@@ -14,3 +14,58 @@ jobs:
       - run: swift test
       - run: python3 scripts/verify-library-consumer.py
       - run: CODESIGN_IDENTITY=- ./scripts/package-app.sh release
+
+  # The install scripts, end to end, in the runner's desktop session
+  # (docs/MAC-INSTALL.md). Ad-hoc signature: a runner has no signing identity,
+  # so signing with a real one stays a check on the owner's Mac.
+  mac-install:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Ask for an ad-hoc signature
+        run: echo - > scripts/codesign-identity.local
+      - name: Refusals before the helper is installed
+        run: |
+          expect() { want=$1; shift; got=0; "$@" || got=$?; [ "$got" = "$want" ] || { echo "expected exit $want, got $got: $*"; exit 1; }; }
+          expect 11 scripts/mac-install-helper.sh run
+          expect 2 scripts/mac-install-helper.sh run --ref 'a..b'
+          expect 3 scripts/mac-install.sh --ref no-such-ref-anywhere
+      - name: Build only (--check)
+        run: scripts/mac-install.sh --no-pull --check
+      - name: Install the helper
+        run: |
+          scripts/mac-install-helper.sh install
+          scripts/mac-install-helper.sh status
+      - name: First run (the app is not running)
+        run: |
+          scripts/mac-install-helper.sh run --ref "$(git rev-parse HEAD)"
+          codesign --verify --deep --strict "$HOME/Applications/Open Dictation.app"
+          pgrep -x OpenDictation
+      - name: Second run (replaces the running app)
+        run: |
+          set -o pipefail
+          before=$(pgrep -x OpenDictation)
+          scripts/mac-install-helper.sh run --ref "$(git rev-parse HEAD)" | tee "$RUNNER_TEMP/run.out"
+          grep -q 'the running app was stopped' "$RUNNER_TEMP/run.out"
+          after=$(pgrep -x OpenDictation)
+          [ "$before" != "$after" ]
+          scripts/mac-install-helper.sh status
+          scripts/mac-install-helper.sh status | grep -q 'installed, running'
+          [ -z "$(git status --porcelain)" ]
+      - name: Uninstall
+        run: |
+          scripts/mac-install-helper.sh uninstall
+          scripts/mac-install-helper.sh status | grep -q 'installed: no'
+          pkill -x OpenDictation || true
+      - name: Helper state on failure
+        if: failure()
+        run: |
+          d="$HOME/Library/Application Support/open-dictation-mac-install"
+          for f in log launchd.log launchctl.err result; do
+            echo "--- $f"; cat "$d/$f" 2>/dev/null || true
+          done
+          echo "--- build.log (end)"; tail -n 40 "$HOME/Library/Caches/open-dictation-install/build.log" 2>/dev/null || true

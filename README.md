@@ -137,6 +137,10 @@ and audio can't be silently forwarded elsewhere.
   with it and grants survive rebuilds. Approve the one-time "codesign wants
   to use the key" prompt with Always Allow. Switching identities (e.g. from
   ad-hoc) requires re-granting once.
+- **Installing for daily use**: `scripts/mac-install-helper.sh` builds a
+  release app signed with the Mac's Apple Development identity, installs it
+  to `~/Applications` and relaunches it, also when started over ssh. See
+  [docs/MAC-INSTALL.md](docs/MAC-INSTALL.md).
 - Insertion decisions are logged as reasons only (never transcript text,
   audio, or tokens):
   `log show --last 10m --predicate 'subsystem == "com.example.opendictation"'`.
@@ -185,11 +189,15 @@ Sources/OpenDictationTestSupport/ shared fakes (XCTest + self-test)
 Sources/OpenDictationSelfTest/  dependency-free test runner (CLT hosts)
 Tests/OpenDictationCoreTests/   XCTest suite (Xcode hosts)
 tools/                          mock server, example config
-scripts/                        package-app.sh, run-mock-server.sh
-docs/                           ARCHITECTURE, VERIFICATION, FUTURE
+scripts/                        package-app.sh, run-mock-server.sh,
+                                mac-install.sh, mac-install-helper.sh
+docs/                           ARCHITECTURE, VERIFICATION, FUTURE,
+                                MAC-INSTALL
 ```
 
 Further reading: `docs/ARCHITECTURE.md` (session ownership, audio flow,
 endpoint contract, destination tracking, insertion limits),
 `docs/VERIFICATION.md` (what was checked, what needs an interactive Mac),
-`docs/FUTURE.md` (streaming and other extensions).
+`docs/FUTURE.md` (streaming and other extensions),
+`docs/MAC-INSTALL.md` (signed install on a Mac, started from another
+machine).
