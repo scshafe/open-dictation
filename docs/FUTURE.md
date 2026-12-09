@@ -2,7 +2,7 @@
 
 - **Streaming providers**: new protocol with partial/final events beside the
   batch `TranscriptionProvider`; verify the actual server protocol first.
-  Show partials in the panel only; keep conservative final-only insertion.
+  Show partials in the overlay only; keep conservative final-only insertion.
 - **Explicit microphone selection**: enumerate input devices; v1 uses the
   system default and shows its name.
 - **Push-to-talk**: hold-shortcut mode in `ShortcutManager` (press/release

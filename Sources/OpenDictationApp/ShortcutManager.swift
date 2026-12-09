@@ -32,8 +32,12 @@ final class ShortcutManager {
 
     /// Called on the main queue when the hotkey fires.
     var onHotKey: (() -> Void)?
+    /// Called on the main queue when Escape is pressed while the cancel key
+    /// is registered.
+    var onCancelKey: (() -> Void)?
 
     private var hotKeyRef: EventHotKeyRef?
+    private var cancelKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
     private(set) var registered: ShortcutConfigLive?
 
@@ -44,6 +48,7 @@ final class ShortcutManager {
 
     deinit {
         unregister()
+        unregisterCancelKey()
     }
 
     /// Register `shortcut`, replacing any previous binding. Throws on conflict.
@@ -80,6 +85,41 @@ final class ShortcutManager {
         // The handler stays installed for the app lifetime (cheap, one event type).
     }
 
+    // MARK: Temporary cancel key (Escape)
+    //
+    // A second hotkey, registered only while a recording runs. Like the main
+    // shortcut it fires for this one key and observes nothing else, so it
+    // needs no Input Monitoring permission. While it is registered, Escape
+    // does not reach the app in front: keep that time as short as possible.
+
+    /// Returns false when Escape could not be registered (another app holds
+    /// it): the caller must then not promise that Escape cancels.
+    @discardableResult
+    func registerCancelKey() -> Bool {
+        if cancelKeyRef != nil { return true }
+        do { try installHandlerIfNeeded() } catch { return false }
+        let hotKeyID = EventHotKeyID(signature: OSType(0x4F704463), id: 2)
+        var ref: EventHotKeyRef?
+        let status = RegisterEventHotKey(
+            UInt32(kVK_Escape),
+            0,
+            hotKeyID,
+            GetApplicationEventTarget(),
+            0,
+            &ref
+        )
+        guard status == noErr, let ref else { return false }
+        cancelKeyRef = ref
+        return true
+    }
+
+    func unregisterCancelKey() {
+        if let cancelKeyRef {
+            UnregisterEventHotKey(cancelKeyRef)
+            self.cancelKeyRef = nil
+        }
+    }
+
     private func installHandlerIfNeeded() throws {
         if handlerRef != nil { return }
         var eventType = EventTypeSpec(
@@ -102,11 +142,15 @@ final class ShortcutManager {
                     nil,
                     &hotKeyID
                 )
-                guard err == noErr, hotKeyID.signature == OSType(0x4F704463), hotKeyID.id == 1 else {
+                guard err == noErr, hotKeyID.signature == OSType(0x4F704463) else {
                     return OSStatus(eventNotHandledErr)
                 }
                 let manager = Unmanaged<ShortcutManager>.fromOpaque(userData).takeUnretainedValue()
-                DispatchQueue.main.async { manager.onHotKey?() }
+                switch hotKeyID.id {
+                case 1: DispatchQueue.main.async { manager.onHotKey?() }
+                case 2: DispatchQueue.main.async { manager.onCancelKey?() }
+                default: return OSStatus(eventNotHandledErr)
+                }
                 return noErr
             } as EventHandlerUPP,
             1,

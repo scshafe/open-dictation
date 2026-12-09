@@ -7,8 +7,8 @@
   state machine, audio capture/conversion, provider boundary, destination and
   insertion policy, settings/Keychain models, and temp-file lifecycle.
 - **OpenDictationApp** (`Sources/OpenDictationApp`): SwiftUI views, AppKit
-  integration (menu bar, main window, nonactivating panel), Carbon global
-  shortcut, and the AX/pasteboard backends behind Core protocols.
+  integration (menu bar, review/settings window, recording overlay), Carbon
+  global shortcut, and the AX/pasteboard backends behind Core protocols.
 - **OpenDictationTestSupport**: fakes shared by both runners.
 - **Runners**: `Tests/OpenDictationCoreTests` (XCTest, Xcode hosts) and
   `Sources/OpenDictationSelfTest` (`swift run`, CLT-only hosts).
@@ -108,12 +108,46 @@ gone, unreadable) — refuses automatic insertion and keeps the transcript.
 Focus-away-and-back does not imply survival. The validate→insert race is
 minimized, documented, and never claimed atomic.
 
-The floating panel is an `NSPanel` with `.nonactivatingPanel` (+ utility,
-floating level, all-Spaces/full-screen-auxiliary), `canBecomeKey` for
-clickable Stop/Cancel without activation, clamped to the visible frame of the
-display with the mouse. Every presentation records a focus check (frontmost
-app before/after, whether the app activated) for the manual verification
-procedure. Opening the main editor invalidates pending auto-insert.
+### Recording overlay and menu bar
+
+The app is menu bar only: `LSUIElement` (and the accessory activation
+policy), no Dock icon, nothing on screen at launch. The menu bar menu starts
+and stops a dictation and opens the one window (review, Settings,
+Permissions). `MainWindowRouter` creates that window in AppKit on first use,
+because a SwiftUI `Window` scene opens by itself at launch. Opening it
+invalidates pending auto-insert.
+
+While an external dictation runs, `RecordingOverlayController` shows a pill
+at the bottom centre of the screen with the key window (else the mouse). It
+is a borderless `NSPanel` with `.nonactivatingPanel`, status-bar level,
+all-Spaces/full-screen-auxiliary/stationary, not movable, and `canBecomeKey`
+false, so it cannot take keyboard focus. It lets clicks through except in
+states with a button. It fades in and out, without animation under Reduce
+Motion, and announces each state to VoiceOver because it never has focus.
+Every presentation records a focus check (frontmost app before/after, whether
+the app activated) for the manual verification procedure.
+
+Which state the pill shows, how long a settled state stays, and when Escape
+is captured are pure rules in Core (`OverlayPresentation`), covered by both
+test runners:
+
+| State | Shows | Stays |
+|---|---|---|
+| preparing | spinner | until it changes |
+| recording | mic dot, level, elapsed time, esc hint | until it changes |
+| transcribing | spinner, cancel button | until it changes |
+| inserting | spinner | until it changes |
+| inserted | check mark | 1.2 s |
+| canceled | text | 0.9 s |
+| kept for review | reason, Insert, Review | 10 s |
+| failed | error, Retry when audio is kept, Review | 10 s |
+| notice (no session) | message, Open | 6 s |
+
+A kept or failed session stays available in the review window after the pill
+fades. Escape is a second Carbon hotkey (`ShortcutManager.registerCancelKey`),
+registered only while the state is recording and released in every other
+state. While it is registered, Escape does not reach the app in front. There
+is no event tap and no keyboard monitoring.
 
 ## Insertion: correctness before convenience
 
