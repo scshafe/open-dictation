@@ -4,9 +4,16 @@ A native macOS app for system-wide dictation through a transcription endpoint
 **you** configure — a local server, a LAN machine, or a remote service. No
 account, subscription, telemetry, or Apple Dictation dependency.
 
-Press the global shortcut (default **⌥⇧Space**) in any app, speak into the
-floating panel, press the shortcut again — the transcript is inserted at your
+Press the global shortcut (default **⌥⇧Space**) in any app and speak: a
+small overlay at the bottom of the screen shows the microphone level and the
+elapsed time. Press the shortcut again — the transcript is inserted at your
 cursor when the destination still validates, otherwise kept for review/copy.
+**Esc** cancels while recording.
+
+The app lives in the menu bar: no Dock icon, and no window at launch. The
+menu bar icon starts a dictation and opens the review window, Settings and
+Permissions. Opening the app again from Finder or Spotlight also shows the
+window.
 
 The reusable **OpenDictationCore** Swift package provides the same recording,
 transcription, session, and insertion-policy capabilities used by the app.
@@ -117,7 +124,7 @@ and audio can't be silently forwarded elsewhere.
 |---|---|---|
 | Recording | Microphone | Asked on first Record/shortcut (user-initiated). Info.plist carries the usage description. |
 | Auto-insert into other apps | Accessibility | Requested via the Permissions tab. Without it: record/transcribe/Copy still work; transcripts are kept for manual copy. |
-| Global shortcut | none extra | Carbon hotkey registration observes nothing; no key content collected. |
+| Global shortcut, Esc to cancel | none extra | Carbon hotkey registration observes nothing; no key content collected. Esc is registered only while recording. |
 
 - **Input Monitoring is not requested.** **Speech-recognition authorization is
   not requested** (transcription goes to your endpoint).
@@ -167,13 +174,18 @@ apps — a conventional modifier shortcut is used instead.
   and path.
 - **Test button** — labeled honestly: it uploads a generated 0.5 s test tone
   through the real adapter (there is no universal health endpoint).
-- **Empty transcript / auth errors** — the panel and main window show the
+- **Empty transcript / auth errors** — the overlay and the review window show the
   classified error; audio is kept for explicit Retry only for transient
   failures (network, timeout, 429, 5xx). Nothing retries silently.
 - **Insertion refused** — app/window/caret/selection changed, or permission
-  missing: the transcript is kept; Copy it or re-focus and Insert from the
-  floating panel. The main window's Insert can't work while our window holds
-  focus — the UI says so.
+  missing: the transcript is kept; re-focus the field and press Insert on
+  the overlay (it stays 10 s), or open Review and Copy it. The review
+  window's Insert can't work while our window holds focus — the UI says so.
+- **Esc does nothing in other apps while recording** — expected: Esc is
+  reserved for Cancel from the start of a recording until it ends, and at no
+  other time.
+- **No menu bar icon** — macOS hides icons that do not fit (notch, many
+  icons). Open the app again from Finder or Spotlight to get the window.
 - **Mic not working in a raw `swift run` binary** — expected: run the packaged
   `.app`, which carries the usage description and bundle identity.
 - **Nothing is logged**: audio, transcript bodies, and tokens never go to logs.
@@ -183,7 +195,7 @@ apps — a conventional modifier shortcut is used instead.
 ```
 Sources/OpenDictationCore/      testable logic: session machine, provider
                                 boundary, multipart, WAV, recorder, policies
-Sources/OpenDictationApp/       SwiftUI + AppKit: windows, panel, shortcut,
+Sources/OpenDictationApp/       SwiftUI + AppKit: window, overlay, shortcut,
                                 AX destination/insertion services
 Sources/OpenDictationTestSupport/ shared fakes (XCTest + self-test)
 Sources/OpenDictationSelfTest/  dependency-free test runner (CLT hosts)

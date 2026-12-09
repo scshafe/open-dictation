@@ -9,7 +9,6 @@ struct MainView: View {
     // Session state lives in the coordinator, a separate ObservableObject:
     // observe it directly, or phase changes never redraw this view.
     @ObservedObject private var coordinator = AppContext.shared.coordinator
-    @Environment(\.openWindow) private var openWindow
     /// Reopen on the tab that was last in use (ordinary preference, no secrets).
     @AppStorage("OpenDictation.mainTab") private var selectedTab = "dictate"
 
@@ -668,17 +667,16 @@ private struct PermissionsTab: View {
 struct MenuBarView: View {
     @ObservedObject private var context = AppContext.shared
     @ObservedObject private var coordinator = AppContext.shared.coordinator
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Text(statusText).font(.callout)
         Divider()
         Button(toggleLabel, action: toggle)
             .disabled(toggleDisabled)
-        Button("Open Open Dictation window") {
-            NSApp.activate(ignoringOtherApps: true)
-            openWindow(id: "main")
-        }
+        Divider()
+        Button("Review Transcripts…") { MainWindowRouter.shared.show(tab: .dictate) }
+        Button("Settings…") { MainWindowRouter.shared.show(tab: .settings) }
+        Button("Permissions…") { MainWindowRouter.shared.show(tab: .permissions) }
         Divider()
         Button("Quit Open Dictation") { NSApp.terminate(nil) }
     }
@@ -689,7 +687,7 @@ struct MenuBarView: View {
         case .recording: return "Recording…"
         case .transcribing: return "Transcribing…"
         case .inserting: return "Inserting…"
-        case .resultReady: return "Transcript ready"
+        case .resultReady: return "Transcript kept for review"
         case .failed: return "Failed"
         case .completed: return session.insertionOutcome?.userMessage ?? "Done"
         case .canceled: return "Canceled"
