@@ -40,7 +40,7 @@ swift build
 
 # 2. Run the dependency-free checks (works with CLT-only toolchains)
 swift run OpenDictationSelfTest
-# -> selftest: 161 checks, 0 failures
+# -> selftest: 186 checks, 0 failures
 
 # 3. Start the mock transcription server (deterministic, clearly labeled output)
 ./scripts/run-mock-server.sh --port 8080
