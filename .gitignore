@@ -15,6 +15,7 @@ scripts/codesign-identity.local
 
 # Private agent state and machine configuration
 .claude/
+.agents/*.local.md
 .env
 .env.*
 !.env.example
