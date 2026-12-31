@@ -24,6 +24,9 @@
     <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <!-- Menu bar only: no Dock icon and no entry in the app switcher. -->
+    <key>LSUIElement</key>
+    <true/>
     <!-- Microphone usage: shown on first recording. Required; without it mic access fails. -->
     <key>NSMicrophoneUsageDescription</key>
     <string>Open Dictation records audio from your microphone so it can be transcribed by the endpoint you configure. Recording only happens after you press Record or your dictation shortcut.</string>

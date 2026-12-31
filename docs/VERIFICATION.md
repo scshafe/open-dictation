@@ -78,15 +78,58 @@ the executed suite; the XCTest sources are parse-checked and mirror it).
   the app's real adapter. The interactive in-app flows (item 10 below and
   items 1–9) remain to be exercised by hand.
 
+## Overlay and menu bar (2026-12-08): requires an interactive Mac, all UNTESTED
+
+The recording overlay and the menu-bar-only launch were written without a
+Mac. CI compiles them and runs the state rules (`OverlayPresentation`) in
+both test runners; nothing below was seen on a screen.
+
+A. **Launch**: after an install, no window opens and no Dock icon appears;
+   the menu bar shows the microphone icon. The app is not in the Cmd-Tab
+   switcher.
+B. **Menu**: the menu bar menu opens the window on the Dictate tab ("Review
+   Transcripts…"), on Settings and on Permissions; the window comes to the
+   front and takes the keyboard. Cmd-C, Cmd-V, Cmd-W and Cmd-Q work in it.
+   Opening the app again from Finder shows the window.
+C. **Look**: the shortcut shows a dark translucent rounded pill at the bottom
+   centre, above the Dock, with a soft shadow, no title bar and no close
+   button; it cannot be dragged. Text is readable on a light and on a dark
+   desktop.
+D. **Content while recording**: pulsing red dot, level bar that follows the
+   voice, elapsed time, and the "esc cancel" hint.
+E. **Focus**: with the caret in TextEdit, the caret keeps blinking and typing
+   still lands in TextEdit while the pill is shown, in every state, and after
+   clicking a button on it.
+F. **Esc**: cancels a recording ("Canceled" shows briefly). Before a
+   recording and from the moment it ends (transcribing included), Esc reaches
+   the app in front again, for example it closes a sheet.
+G. **States**: transcribing (spinner, its cancel button works), then
+   "Inserted" for about a second; with an unreachable endpoint, the failure
+   with Retry and Review for about ten seconds.
+H. **Kept for review**: change the focus during transcription; the pill says
+   the transcript was kept and offers Insert and Review. Insert works after
+   clicking back into the original field; Review opens the window.
+I. **Screens and Spaces**: the pill appears on the screen with the window
+   being typed in (two displays), over a full-screen app, and stays when
+   switching Spaces.
+J. **Clicks**: while recording, a click on the pill goes to the window under
+   it.
+K. **Accessibility**: with Reduce Motion on, the pill appears and disappears
+   without a fade and the dot does not pulse. With VoiceOver on, each state
+   is announced.
+L. **Notices**: with an invalid endpoint URL, the shortcut shows the message
+   on the pill with an Open button.
+
 ## Requires an interactive Mac (procedures; all UNTESTED, not assumed)
 
-1. **Main-window record→transcribe→copy**: launch `.app`, grant mic, point at
+1. **Main-window record→transcribe→copy**: launch `.app`, open the window
+   from the menu bar, grant mic, point at
    mock, Record 3 s, Stop → `MOCK TRANSCRIPT` appears; Copy works.
 2. **Shortcut start/stop in TextEdit**: put caret in TextEdit, press
-   ⌥⇧Space → panel appears, TextEdit stays frontmost (caret still blinks;
+   ⌥⇧Space → the overlay appears, TextEdit stays frontmost (caret still blinks;
    typing still lands in TextEdit); press again → transcribing → result.
-3. **No focus theft**: panel show AND elapsed/level updates never activate the
-   app; Stop/Cancel clickable without focus change. (Controller logs + records
+3. **No focus theft**: overlay show AND elapsed/level updates never activate
+   the app; its buttons are clickable without focus change. (Controller logs + records
    a focus check per presentation; confirm frontmost bundle unchanged.)
 4. **Auto-insert once**: unchanged TextEdit selection → text inserted exactly
    once at caret; selected text replaced as typing would.
